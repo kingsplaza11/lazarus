@@ -26,7 +26,7 @@ The code is still on SourceForge, but nothing modern can run it. It is dead in e
 |---|---|
 | Autopsy | 45 PHP files and 13,842 lines read. 16 pages, 9 forms, 103 SQL statements and 9 tables mapped. 2 bundled libraries (jscalendar, xajax) and 14 stylesheets identified. |
 | Cause of death | 70 calls to 18 functions removed in PHP 5.4, 7.0 and 8.0, across 16 files. Plus 18 uses of SQL syntax that modern MySQL rejects (`TYPE=`), in 2 files. |
-| Spec | 156 acceptance criteria, all valid EARS, each traced to `file:line` in the legacy source. Django design, a task plan, steering files, and the original stylesheets as `legacy-assets/`. |
+| Spec | 163 acceptance criteria, all valid EARS, each traced to `file:line` in the legacy source. Django design, a task plan, steering files, and the original stylesheets as `legacy-assets/`. |
 | Rebuild | Kiro ran the task plan start to finish and produced a Django 6 app that keeps TaskFreak's look: logo, red bar, skin and language selectors. |
 | Check | **100%**: 16/16 pages · 1/1 forms · 9/9 tables · 4/4 safety checks · 2/2 look and feel. |
 
