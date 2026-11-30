@@ -276,6 +276,11 @@ def modernisation_requirement(report: dict) -> Requirement:
     dead = [f["name"] for f in cause.get("functions", [])]
     if dead:
         req.criteria.append(f"THE system SHALL NOT depend on any of the {len(dead)} removed PHP functions found by the autopsy, such as {join_names(dead, 3)}. {src('cause of death')}")
+    dead_syntax = cause.get("syntax", [])
+    if dead_syntax:
+        first = (cause.get("syntax_uses") or [{}])[0]
+        total = sum(item["count"] for item in dead_syntax)
+        req.criteria.append(f"THE system SHALL contain none of the {total} uses of PHP syntax removed in modern PHP found by the autopsy, such as {join_names([i['syntax'] for i in dead_syntax], 3)}. {src(first.get('file', 'cause of death'), first.get('line'))}")
     dead_sql = [item["syntax"] for item in cause.get("sql", [])]
     if dead_sql:
         source_file = (cause.get("sql_files") or ["cause of death"])[0]
@@ -407,6 +412,8 @@ def design_md(name: str, report: dict, models_: list[ModelSpec], reqs: list[Requ
         out.append("| `ereg*` / `split` | Python `re` module |")
     if any(f["name"] in {"each", "create_function"} for f in dead):
         out.append("| `each` / `create_function` | plain loops and functions |")
+    if report.get("cause_of_death", {}).get("syntax"):
+        out.append("| `$str{0}` curly-brace offsets | Python indexing and slicing (`s[0]`) |")
     out.append("| Hand-built sessions | `django.contrib.auth` and sessions |")
     for lib in report.get("libraries", []):
         out.append(f"| bundled `{lib['name']}` | {LIBRARY_REPLACEMENTS.get(lib['name'].lower(), 'a maintained equivalent')} |")

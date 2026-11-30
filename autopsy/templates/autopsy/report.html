@@ -30,6 +30,8 @@
   <h2>Cause of death</h2>
   {% if report.cause_of_death.summary %}
   <p class="cause">{{ report.cause_of_death.summary }}</p>
+  {% endif %}
+  {% if report.cause_of_death.functions %}
   <table class="data">
     <thead><tr><th>Function</th><th>Calls</th><th>Status</th></tr></thead>
     <tbody>
@@ -38,6 +40,17 @@
       {% endfor %}
     </tbody>
   </table>
+  {% endif %}
+  {% if report.cause_of_death.syntax %}
+  <table class="data">
+    <thead><tr><th>PHP syntax</th><th>Uses</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for item in report.cause_of_death.syntax %}
+      <tr><td><code>{{ item.syntax }}</code></td><td>{{ item.count }}</td><td>{{ item.why }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">First use: <code>{{ report.cause_of_death.syntax_uses.0.text }}</code> in {{ report.cause_of_death.syntax_uses.0.file }}:{{ report.cause_of_death.syntax_uses.0.line }}</p>
   {% endif %}
   {% if report.cause_of_death.sql %}
   <table class="data">
@@ -50,7 +63,7 @@
   </table>
   {% endif %}
   {% if not report.cause_of_death.summary %}
-  <p>No removed PHP functions or SQL syntax were found. This code may still run on a modern stack.</p>
+  <p>No removed PHP functions, PHP syntax or SQL syntax were found. This code may still run on a modern stack.</p>
   {% endif %}
 </section>
 

@@ -164,6 +164,24 @@ def test_only_removed_sql_syntax(tmp_path):
         "1 use of SQL syntax modern MySQL rejects (TYPE=), in 1 file."
 
 
+def test_removed_php_syntax_is_a_cause_of_death(tmp_path):
+    write(tmp_path, "index.php", "<?php mysql_query('x');")
+    write(tmp_path, "include/classes/tzn_generic.php", "<?php\nfunction f($s) {\n  return $s{0} . $s{1};\n}\n")
+    cause = build_report(tmp_path)["cause_of_death"]
+    assert cause["syntax"] == [{"syntax": "{} string offsets", "count": 2,
+                                "why": "curly-brace offset access removed in PHP 8.0 (use [])"}]
+    assert cause["syntax_files"] == ["include/classes/tzn_generic.php"]
+    assert cause["syntax_uses"][0]["line"] == 3 and cause["syntax_uses"][0]["text"] == "$s{0}"
+    assert cause["summary"] == ("1 call to 1 function removed in PHP 7.0, in 1 file. "
+                                "Plus 2 uses of syntax removed in PHP 8.0 ({} string offsets), in 1 file.")
+
+
+def test_only_removed_php_syntax(tmp_path):
+    write(tmp_path, "index.php", "<?php echo $title{0};")
+    assert build_report(tmp_path)["cause_of_death"]["summary"] == \
+        "1 use of syntax removed in PHP 8.0 ({} string offsets), in 1 file."
+
+
 def test_resolve_include():
     known = {"index.php", "include/html/header.php", "include/classes/tzn_mysql.php"}
     assert resolve_include("?html/header.php", "index.php", known) == "include/html/header.php"

@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import posixpath
+import re
 from collections import Counter, deque
 from pathlib import Path
 
 from intake.tree import detect_language, iter_files
 
 from .parsers.dead_sql import find_dead_sql
+from .parsers.dead_syntax import find_dead_syntax
 from .parsers.forms import find_forms
 from .parsers.php import parse_php
 from .parsers.sql import match_table, parse_schema
@@ -63,7 +65,7 @@ def find_libraries(root: Path) -> list[dict]:
             found.append({"path": rel, "name": folder.name, "reason": f"ships its own {markers[0]}"})
     return found
 PREFERRED_LANGUAGES = ("en", "english", "en_us", "en-us")
-REPORT_VERSION = 1
+REPORT_VERSION = 2
 
 
 def find_i18n(root: Path) -> dict | None:
@@ -138,6 +140,7 @@ def build_report(root: Path) -> dict:
         analysis["path"] = rel
         analysis["lines"] = source.count(b"\n") + 1
         analysis["dead_sql"] = find_dead_sql(source.decode("utf-8", "replace"))
+        analysis["dead_syntax"] = find_dead_syntax(source.decode("utf-8", "replace"))
         analyses[rel] = analysis
 
     # Database schema from .sql files.
@@ -238,6 +241,17 @@ def build_report(root: Path) -> dict:
             f"{total} call{'s' if total != 1 else ''} to {len(dead)} function{'s' if len(dead) != 1 else ''} "
             f"removed in PHP {joined}, in {len(dead_files)} file{'s' if len(dead_files) != 1 else ''}."
         )
+    dead_syntax = [{**item, "file": rel} for rel, a in sorted(analyses.items()) for item in a["dead_syntax"]]
+    syntax_counts = Counter(item["syntax"] for item in dead_syntax)
+    syntax_reasons = {item["syntax"]: item["why"] for item in dead_syntax}
+    syntax_files = sorted({item["file"] for item in dead_syntax})
+    if dead_syntax:
+        versions = sorted({re.search(r"PHP (\d+\.\d+)", w).group(1) for w in syntax_reasons.values()})
+        syntax_sentence = (
+            f"{len(dead_syntax)} use{'s' if len(dead_syntax) != 1 else ''} of syntax removed in PHP {', '.join(versions)} "
+            f"({', '.join(syntax_counts)}), in {len(syntax_files)} file{'s' if len(syntax_files) != 1 else ''}."
+        )
+        cause = f"{cause} Plus {syntax_sentence[0].lower()}{syntax_sentence[1:]}" if cause else syntax_sentence
     sql_counts = Counter(item["syntax"] for item in dead_sql)
     sql_reasons = {item["syntax"]: item["why"] for item in dead_sql}
     sql_files = sorted({item["file"] for item in dead_sql})
@@ -261,6 +275,7 @@ def build_report(root: Path) -> dict:
             "redirects": a["redirects"],
             "dead_calls": a["dead_calls"],
             "dead_sql": a["dead_sql"],
+            "dead_syntax": a["dead_syntax"],
             "uses_session": a["uses_session"],
             "has_errors": a["has_errors"],
         }
@@ -293,6 +308,9 @@ def build_report(root: Path) -> dict:
             "sql": [{"syntax": n, "count": c, "why": sql_reasons[n]} for n, c in sql_counts.most_common()],
             "sql_files": sql_files,
             "sql_uses": dead_sql[:200],
+            "syntax": [{"syntax": n, "count": c, "why": syntax_reasons[n]} for n, c in syntax_counts.most_common()],
+            "syntax_files": syntax_files,
+            "syntax_uses": dead_syntax[:200],
         },
         "i18n": i18n,
         "pages": pages,

@@ -102,6 +102,27 @@ def test_modernisation_covers_removed_sql_syntax():
     assert validate_ears(requirements)[1] == []
 
 
+def test_modernisation_covers_removed_php_syntax():
+    report = taskfreak_like_report()
+    report["cause_of_death"]["syntax"] = [{"syntax": "{} string offsets", "count": 12,
+                                           "why": "curly-brace offset access removed in PHP 8.0 (use [])"}]
+    report["cause_of_death"]["syntax_uses"] = [{"syntax": "{} string offsets", "file": "include/classes/tzn_generic.php",
+                                                "line": 393, "text": "$str{0}", "why": "removed"}]
+    files = files_for(report)
+    requirements = pick(files, "requirements.md")
+    assert ("contain none of the 12 uses of PHP syntax removed in modern PHP found by the autopsy, "
+            "such as {} string offsets. (source: include/classes/tzn_generic.php:393)") in requirements
+    assert "curly-brace offsets | Python indexing" in pick(files, "design.md")
+    assert validate_ears(requirements)[1] == []
+
+
+def test_old_reports_without_syntax_still_generate():
+    report = taskfreak_like_report()
+    report["cause_of_death"].pop("syntax", None)
+    requirements = pick(files_for(report), "requirements.md")
+    assert "PHP syntax removed" not in requirements
+
+
 def test_design_has_url_map_and_app_qualified_foreign_keys():
     design = pick(files_for(), "design.md")
     assert "| `login.php` | `/login/` | accounts | `login` |" in design
